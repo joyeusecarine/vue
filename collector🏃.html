@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Coin Catch Game</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: linear-gradient(to top, rgb(130, 130, 234), rgb(165, 86, 160)); 
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: linear-gradient(to top, rgb(97, 193, 227), white); 
+      border: 2px solid #333;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="400" height="600"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let player = { x: 180, y: 500, width: 40, height: 40, color: "green" };
+    let coins = [];
+    let score = 0;
+    let level = 1;
+    let coinFallSpeed = 5;
+    let missedCoins = 0; // track missed coins
+
+    // Player movement
+    document.addEventListener("keydown", e => {
+      if (e.key === "1" && player.x > 0) player.x -= 40;
+      if (e.key === "2" && player.x < canvas.width - player.width) player.x += 40;
+    });
+
+    function spawnCoin() {
+      let x = Math.floor(Math.random() * (canvas.width - 20));
+      coins.push({ x: x, y: 0, width: 20, height: 20, color: "gold" });
+    }
+
+    function update() {
+      // Move coins down
+      coins.forEach(c => c.y += coinFallSpeed);
+
+      // Collision detection and missed coins
+      coins = coins.filter(c => {
+        // caught
+        if (
+          c.x < player.x + player.width &&
+          c.x + c.width > player.x &&
+          c.y < player.y + player.height &&
+          c.y + c.height > player.y
+        ) {
+          score++;
+          checkLevelUp();
+          return false; 
+        }
+
+        // missed
+        if (c.y >= canvas.height) {
+          missedCoins++;
+          if (missedCoins === 5) {
+            alert("Game Over!");
+            // Reset game state
+            score = 0;
+            level = 1;
+            coinFallSpeed = 5;
+            missedCoins = 0;
+            coins = [];
+          }
+          return false;
+        }
+
+        return true; 
+      });
+    }
+
+    function checkLevelUp() {
+      if (score > 0 && score % 10 === 0) { 
+        level++;
+        coinFallSpeed += 1; 
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw player
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // Draw coins
+      coins.forEach(c => {
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.arc(c.x + c.width/2, c.y + c.height/2, c.width/2, 0, Math.PI*2);
+        ctx.fill();
+      });
+
+      // Draw score and level
+      ctx.fillStyle = "black";
+      ctx.font = "20px Arial";
+      ctx.fillText("Score: " + score, 10, 20);
+      ctx.fillText("Level: " + level, 10, 45);
+      ctx.fillText("Missed: " + missedCoins, 10, 70);
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    setInterval(spawnCoin, 1000); 
+    gameLoop();
+  </script>
+</body>
+</html>
